@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.2.1</Version>
+    <Authors>Revale</Authors>
+    <Company>Revale</Company>
+    <Product>Rev Acoustics</Product>
+    <Copyright>Copyright (c) 2026 Revale</Copyright>
+  </PropertyGroup>
+</Project>

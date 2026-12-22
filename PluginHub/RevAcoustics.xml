@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PluginData xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="GitHubPlugin">
+  <!-- Set Commit to the exact 40-char SHA when submitting a PluginHub PR -->
+  <Id>revale08-svg/RevAcoustics</Id>
+  <FriendlyName>Rev Acoustics</FriendlyName>
+  <Author>Revale</Author>
+  <GroupId>RevAcoustics</GroupId>
+  <Commit>TODO</Commit>
+  <SourceDirectories>
+    <Directory>src</Directory>
+  </SourceDirectories>
+  <AssetFolder>assets</AssetFolder>
+  <NuGetReferences>
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" />
+  </NuGetReferences>
+  <Tooltip>Realistic Sound 2.0 + Tier-1 shooter XAudio2_9 suite: distance air-absorption LPF, cue-range carry, tiered outdoor wet tails, canyon FXEcho slapback, directional thruster/weapon cones, blast ducking, room/cave FXReverb, bulkhead muffling, Doppler, speed-of-sound delay, bone-conduction, and hull groaning.</Tooltip>
+  <Description>[FIRST DRAFT / EARLY PUBLIC RELEASE — expect rough edges, occasional bugs, and breaking changes; back up your saves before testing.]
+
+Rev Acoustics v0.2.1 — Realistic Sound 2.0 + Tier-1 Shooter XAudio2_9 Suite for Space Engineers 1.
+
+Adds ISO 9613-1 weather-aware distance air-absorption LPF with cue-range carry boost, PUL-109-compliant tiered outdoor distant-tail FXReverb wet aux buses (Mid/Far), canyon terrain FXEcho slapback (xaudio2_9.dll PUL-136), directional thruster/weapon/sound-block radiation cones, arrival-aligned blast ducking + concussion LPF, geometry-driven room/cave XAudio2 FXReverb, cross-bulkhead and exterior water biquad low-pass muffling, temperature/composition-scaled speed of sound with unclamped air-relative Doppler, zero-alloc speed-of-sound arrival queue with 5,000 m/s vacuum boot bone-conduction, and CC0 44.1 kHz metallic hull stress groaning.
+
+Chat: /ra status|on|off|toggle|preset|mach|reverb|trace|blastpreview|groanpreview|bonepreview|delaypreview|toggle airlpf|tail|cones|echo|ducking|help.</Description>
+  <Runtimes>NETFramework</Runtimes>
+  <Platforms>Windows;Linux;Proton</Platforms>
+</PluginData>

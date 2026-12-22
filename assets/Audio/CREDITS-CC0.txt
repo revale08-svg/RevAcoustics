@@ -1,0 +1,21 @@
+RevaleAcoustics — Audio Asset Provenance
+========================================
+
+All 4 runtime audio files in this directory were mastered with ffmpeg to
+44100 Hz, 16-bit signed PCM, mono (strictly enforcing SE 1.211 PUL-105
+voice-pool safety; never 48 kHz 16-bit).
+
+1. HullGroan_Light.wav (4.15 s, 44100 Hz 16-bit mono PCM)
+   - Source: User-supplied hull groan recording #1 (first creak/snap event, 0.00s - 4.15s)
+
+2. HullGroan_Heavy.wav (4.90 s, 44100 Hz 16-bit mono PCM)
+   - Source: User-supplied hull groan recording #1 (second deeper hull bend/snap event, 4.55s - 9.45s)
+
+3. HullGroan_Crush.wav (6.70 s, 44100 Hz 16-bit mono PCM)
+   - Source: User-supplied hull groan recording #2 (deep submarine/hull compression groan, 0.10s - 6.80s)
+
+4. BoneThump_Impact.wav (1.50 s, 44100 Hz 16-bit mono PCM)
+   - Source: USC / Gold Tape Archival Sound Effects ("GOLD TAPE: 45 Submarine Effects")
+   - Item:   https://archive.org/details/GOLD_TAPE_45_Submarine_Effects
+   - File:   G45-35-Distant Explosions Underwater.wav (70.05s - 71.55s, low-pass structural thud)
+   - License: CC0 1.0 Universal (Public Domain): https://creativecommons.org/publicdomain/zero/1.0/
