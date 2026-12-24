@@ -23,7 +23,7 @@
 
   <ItemGroup>
     <Compile Include="src\**\*.cs" />
-    <Content Include="RevAcoustics.xml">
+    <Content Include="PluginHub\RevAcoustics.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="assets\Audio\*.wav">

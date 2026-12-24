@@ -10,6 +10,7 @@ using Sandbox.Game.Multiplayer;
 using Sandbox.Game.World;
 using Sandbox.ModAPI;
 using VRage.Audio;
+using VRage.FileSystem;
 using VRage.Game.Entity;
 using VRage.Plugins;
 using VRage.Utils;
@@ -22,7 +23,7 @@ namespace Revale.Acoustics
     {
         public const string PluginVersion = AcousticsConfig.PluginVersion;
         const string HarmonyId = "rev.acoustics";
-        const int EmitterPoolSize = 8;
+        const int EmitterPoolSize = 24;
         const double PerfLogIntervalSec = 60.0;
 
         public static Plugin Instance;
@@ -67,6 +68,8 @@ namespace Revale.Acoustics
 #if !ACOUSTICS_NO_GAME
         MyEntity3DSoundEmitter[] _emitterPool;
         MySoundPair[] _soundPairPool;
+        int[] _emitterPriorities;
+        double[] _emitterStartTimes;
         int _emitterCursor;
 #endif
 
@@ -95,8 +98,10 @@ namespace Revale.Acoustics
         public void Init(object gameInstance)
         {
             Instance = this;
-            string appDataRoot = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            _storageDir = Path.Combine(appDataRoot, "SpaceEngineers", "RevAcoustics");
+            string userData = MyFileSystem.UserDataPath;
+            if (string.IsNullOrEmpty(userData))
+                userData = AppDomain.CurrentDomain.BaseDirectory;
+            _storageDir = Path.Combine(userData, "RevAcoustics");
             try
             {
                 Directory.CreateDirectory(_storageDir);
@@ -500,20 +505,38 @@ namespace Revale.Acoustics
             {
                 EnsureEmitterPool();
                 int chosen = -1;
+                int worstPriority = int.MaxValue;
+                double oldestStart = double.MaxValue;
+                double now = UnderwaterBridge.MonoSeconds();
+                int newPriority = GetSoundPriority(cue, explosionCue);
                 for (int i = 0; i < EmitterPoolSize; i++)
                 {
                     int idx = (_emitterCursor + i) % EmitterPoolSize;
-                    if (!_emitterPool[idx].IsPlaying)
+                    MyEntity3DSoundEmitter e = _emitterPool[idx];
+                    if (e == null || !e.IsPlaying)
                     {
                         chosen = idx;
                         break;
+                    }
+                    int p = _emitterPriorities[idx];
+                    double t = _emitterStartTimes[idx];
+                    if (p < worstPriority || (p == worstPriority && t < oldestStart))
+                    {
+                        worstPriority = p;
+                        oldestStart = t;
+                        chosen = idx;
                     }
                 }
                 if (chosen < 0)
                 {
                     chosen = _emitterCursor;
+                }
+                if (_emitterPool[chosen] != null && _emitterPool[chosen].IsPlaying)
+                {
                     _emitterPool[chosen].StopSound(forced: true, cleanUp: true, cleanupSound: false);
                 }
+                _emitterPriorities[chosen] = newPriority;
+                _emitterStartTimes[chosen] = now;
                 _emitterCursor = (chosen + 1) % EmitterPoolSize;
 
                 MyEntity3DSoundEmitter emitter = _emitterPool[chosen];
@@ -557,17 +580,41 @@ namespace Revale.Acoustics
         }
 
 #if !ACOUSTICS_NO_GAME
+        static int GetSoundPriority(string cue, MySoundPair explosionCue)
+        {
+            if (explosionCue != null) return 2; // Explosion highest priority
+            if (string.IsNullOrEmpty(cue)) return 0;
+            if (cue.IndexOf("Explosion", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                cue.IndexOf("Blast", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                cue.IndexOf("Detonat", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                cue.IndexOf("Boom", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                cue.IndexOf("Grenade", StringComparison.OrdinalIgnoreCase) >= 0)
+                return 2;
+            if (cue.IndexOf("Collision", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                cue.IndexOf("Impact", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                cue.IndexOf("Hit", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                cue.IndexOf("Thump", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                cue.IndexOf("Groan", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                cue.IndexOf("Crush", StringComparison.OrdinalIgnoreCase) >= 0)
+                return 1; // Collision
+            return 0; // WeaponShot lowest, can be evicted by higher priority sounds
+        }
+
         void EnsureEmitterPool()
         {
             if (_emitterPool != null) return;
             _emitterPool = new MyEntity3DSoundEmitter[EmitterPoolSize];
             _soundPairPool = new MySoundPair[EmitterPoolSize];
+            _emitterPriorities = new int[EmitterPoolSize];
+            _emitterStartTimes = new double[EmitterPoolSize];
             for (int i = 0; i < EmitterPoolSize; i++)
             {
                 MyEntity3DSoundEmitter e = new MyEntity3DSoundEmitter(null);
                 e.CanPlayLoopSounds = false;
                 _emitterPool[i] = e;
                 _soundPairPool[i] = new MySoundPair();
+                _emitterPriorities[i] = -1;
+                _emitterStartTimes[i] = 0.0;
             }
         }
 
@@ -584,6 +631,8 @@ namespace Revale.Acoustics
                         e.StopSound(forced: true, cleanUp: true, cleanupSound: true);
                 }
                 catch { }
+                _emitterPriorities[i] = -1;
+                _emitterStartTimes[i] = 0.0;
             }
         }
 #endif
@@ -609,6 +658,13 @@ namespace Revale.Acoustics
 
         void OnChatMessage(string messageText, ref bool sendToOthers)
         {
+            string trimmed = messageText == null ? string.Empty : messageText.Trim();
+            bool isRaCmd = trimmed.Equals("/ra", StringComparison.OrdinalIgnoreCase)
+                || trimmed.StartsWith("/ra ", StringComparison.OrdinalIgnoreCase)
+                || trimmed.Equals("/revaleacoustics", StringComparison.OrdinalIgnoreCase)
+                || trimmed.StartsWith("/revaleacoustics ", StringComparison.OrdinalIgnoreCase);
+            if (!isRaCmd)
+                return;
             AcousticsStatusInfo status = BuildStatus();
             string reply;
             bool changed;
@@ -709,11 +765,11 @@ namespace Revale.Acoustics
             HullGroanAudioBank.ResetRegistrationState();
             EnclosureBridge.ResetCache();
             if (_world != null) _world.Reset();
-#if !ACOUSTICS_NO_GAME
             StopEmitters();
             _emitterPool = null;
             _soundPairPool = null;
-#endif
+            _emitterPriorities = null;
+            _emitterStartTimes = null;
             if (_reverb != null && !_isDedicated)
             {
                 try { _reverb.RestoreVanilla(); } catch { }
@@ -769,11 +825,11 @@ namespace Revale.Acoustics
                 try { _distantTail.Dispose(); } catch { }
                 _distantTail = null;
             }
-#if !ACOUSTICS_NO_GAME
             StopEmitters();
             _emitterPool = null;
             _soundPairPool = null;
-#endif
+            _emitterPriorities = null;
+            _emitterStartTimes = null;
             if (ReferenceEquals(Instance, this)) Instance = null;
         }
 

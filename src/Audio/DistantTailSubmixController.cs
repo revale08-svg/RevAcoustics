@@ -10,14 +10,17 @@ using VRage.Audio;
 namespace Revale.Acoustics
 {
     /// <summary>
-    /// PUL-109 / PUL-111 / PUL-113 / PUL-124 compliant outdoor distance-scaled wet aux tail &amp; canyon slapback controller.
+    /// PUL-109 / PUL-111 / PUL-113 / PUL-124 compliant outdoor distance-scaled wet aux tail & canyon slapback controller.
     /// Architecture:
     ///   - Individual SourceVoices ALWAYS keep exactly ONE output send (so Keen's MyXAudio2.Apply3D
     ///     voice.SetOutputMatrix(null, ...) never throws XAUDIO2_E_INVALID_CALL).
     ///   - Stage-0 router buses (_midBus for 48..155 m, _farBus for 155 m+) match m_gameAudioVoice's exact
-    ///     channel count &amp; sample rate and mirror m_gameAudioVoice.Volume * blastDuckingGain.
+    ///     channel count & sample rate and mirror m_gameAudioVoice.Volume * blastDuckingGain.
     ///   - Each stage-0 bus sends dry -> m_masterVoice and wet -> _tailSubmix (stage 1, stereo, [20..48] kHz),
     ///     which hosts FXReverb (slot 0, 57-byte Pack=1 ABI) + FXEcho (slot 1, 12-byte ABI, canyon slapback).
+    ///   - Stopped voices queued from native BufferEnd thread are rerouted to default m_gameAudioVoice in
+    ///     `DrainStoppedVoicesLocked` (main thread) BEFORE removal from tracking (never leave idle pooled voices targeting _midBus or _farBus).
+    ///   - On `/ra off` the outdoor submixes are muted/bypassed while keeping them safely attached rather than calling `DestroyVoice` mid-session while voices might target them; destroy submixes cleanly only in final `Dispose()` after rerouting all tracked voices.
     ///   - Zero locks shared with native BufferEnd (OnStopPlayingPrefix). All tracked live voices are rerouted
     ///     back to m_gameAudioVoice BEFORE DestroyVoice() on session unload, device reset, or Dispose().
     /// </summary>
@@ -42,8 +45,8 @@ namespace Revale.Acoustics
         readonly object _lock = new object();
         // Pure-memory leaf lock for OnStopPlayingPrefix (native BufferEnd thread). NEVER makes COM calls or acquires _lock (PUL-113).
         readonly object _stopRingLock = new object();
-        readonly IntPtr[] _stopRing = new IntPtr[StopRingSize];
-        readonly IntPtr[] _stopDrainScratch = new IntPtr[StopRingSize];
+        readonly SourceVoice[] _stopRing = new SourceVoice[StopRingSize];
+        readonly SourceVoice[] _stopDrainScratch = new SourceVoice[StopRingSize];
         int _stopRingCount;
         readonly RoutedVoiceTable<SourceVoice> _tracked;
         readonly DistantTailTier[] _slotTiers = new DistantTailTier[MaxTrackedVoices];
@@ -98,15 +101,16 @@ namespace Revale.Acoustics
 
         /// <summary>
         /// Safe to call from XAudio2's native BufferEnd thread (OnStopPlayingPrefix): acquires only a pure-memory
-        /// leaf lock with zero COM calls, ensuring recycled pooled voices always re-bind their output send cleanly.
+        /// leaf lock with zero COM calls. Queues the voice for main-thread reroute in `DrainStoppedVoicesLocked`
+        /// BEFORE removal from tracking.
         /// </summary>
-        public void MarkVoiceStopped(IntPtr ptr)
+        public void MarkVoiceStopped(SourceVoice voice)
         {
-            if (ptr == IntPtr.Zero) return;
+            if (voice == null) return;
             lock (_stopRingLock)
             {
                 if (_stopRingCount < StopRingSize)
-                    _stopRing[_stopRingCount++] = ptr;
+                    _stopRing[_stopRingCount++] = voice;
             }
         }
 
@@ -568,12 +572,19 @@ namespace Revale.Acoustics
                 count = _stopRingCount;
                 if (count == 0) return;
                 for (int i = 0; i < count; i++)
+                {
                     _stopDrainScratch[i] = _stopRing[i];
+                    _stopRing[i] = null;
+                }
                 _stopRingCount = 0;
             }
             for (int i = 0; i < count; i++)
             {
-                int slot = _tracked.FindSlot(_stopDrainScratch[i]);
+                SourceVoice v = _stopDrainScratch[i];
+                _stopDrainScratch[i] = null;
+                if (v == null || !VoiceAlive(v)) continue;
+                RerouteVoiceToGameLocked(v); // reroute any stopped voice back to default/original output send list BEFORE removing it from tracking (never leave idle pooled voices targeting _midBus or _farBus)
+                int slot = _tracked.FindSlot(v.NativePointer);
                 if (slot >= 0)
                     RemoveTrackedSlotLocked(slot);
             }
@@ -645,48 +656,68 @@ namespace Revale.Acoustics
                 _farRoutedCount = 0;
             }
 
-            SubmixVoice mid = _midBus;
-            SubmixVoice far = _farBus;
-            SubmixVoice tail = _tailSubmix;
-            SharpDX.XAudio2.Fx.Reverb revFx = _reverbFx;
-            AudioProcessorNative echoFx = _echoFx;
-            XAudio2 eng = _boundEngine;
-
-            _midBus = null;
-            _farBus = null;
-            _tailSubmix = null;
-            _tailOutputMatrix = null;
-            _tailSilenceMatrix = null;
-            _reverbFx = null;
-            _echoFx = null;
-            _sendToGame = null;
-            _sendToMid = null;
-            _sendToFar = null;
-            _boundEngine = null;
-            _boundEnginePtr = IntPtr.Zero;
-            _boundGamePtr = IntPtr.Zero;
-            _haveReverbParams = false;
-            _haveEchoParams = false;
-            _echoEnabled = false;
-            _lastBusVol = -1f;
-            _lastTailWet = -1f;
-            _nextProfileUpdateSec = 0;
-
-            // Destroy upstream stage-0 buses BEFORE downstream stage-1 tail submix!
-            if (engineAlive)
+            if (_disposed)
             {
-                SafeCleanupSubmix(eng, mid);
-                SafeCleanupSubmix(eng, far);
-                SafeCleanupSubmix(eng, tail);
+                SubmixVoice mid = _midBus;
+                SubmixVoice far = _farBus;
+                SubmixVoice tail = _tailSubmix;
+                SharpDX.XAudio2.Fx.Reverb revFx = _reverbFx;
+                AudioProcessorNative echoFx = _echoFx;
+                XAudio2 eng = _boundEngine;
+
+                _midBus = null;
+                _farBus = null;
+                _tailSubmix = null;
+                _tailOutputMatrix = null;
+                _tailSilenceMatrix = null;
+                _reverbFx = null;
+                _echoFx = null;
+                _sendToGame = null;
+                _sendToMid = null;
+                _sendToFar = null;
+                _boundEngine = null;
+                _boundEnginePtr = IntPtr.Zero;
+                _boundGamePtr = IntPtr.Zero;
+                _haveReverbParams = false;
+                _haveEchoParams = false;
+                _echoEnabled = false;
+                _lastBusVol = -1f;
+                _lastTailWet = -1f;
+                _nextProfileUpdateSec = 0;
+
+                // Destroy upstream stage-0 buses BEFORE downstream stage-1 tail submix!
+                if (engineAlive)
+                {
+                    SafeCleanupSubmix(eng, mid);
+                    SafeCleanupSubmix(eng, far);
+                    SafeCleanupSubmix(eng, tail);
+                }
+                else
+                {
+                    if (mid != null) { try { mid.Dispose(); } catch { } }
+                    if (far != null) { try { far.Dispose(); } catch { } }
+                    if (tail != null) { try { tail.Dispose(); } catch { } }
+                }
+                if (revFx != null) { try { revFx.Dispose(); } catch { } }
+                if (echoFx != null) { try { echoFx.Dispose(); } catch { } }
             }
-            else
+            else if (restoreVoices && _tailSubmix != null && VoiceAlive(_tailSubmix))
             {
-                if (mid != null) { try { mid.Dispose(); } catch { } }
-                if (far != null) { try { far.Dispose(); } catch { } }
-                if (tail != null) { try { tail.Dispose(); } catch { } }
+                // mute/bypass the outdoor submixes while keeping them safely attached rather than calling DestroyVoice mid-session
+                try
+                {
+                    SetTailOutputMutedLocked(true);
+                    _tailSubmix.SetVolume(0f);
+                    _lastTailWet = 0f;
+                    _nextProfileUpdateSec = 0;
+                }
+                catch { }
+                if (_echoEnabled)
+                {
+                    try { _tailSubmix.DisableEffect(1); } catch { }
+                    _echoEnabled = false;
+                }
             }
-            if (revFx != null) { try { revFx.Dispose(); } catch { } }
-            if (echoFx != null) { try { echoFx.Dispose(); } catch { } }
         }
 
         static void SafeCleanupSubmix(XAudio2 engine, SubmixVoice sub)

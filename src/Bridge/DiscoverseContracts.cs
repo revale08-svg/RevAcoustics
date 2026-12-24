@@ -5,12 +5,15 @@ using System.Diagnostics;
 namespace Revale.Acoustics
 {
     /// <summary>
-    /// Pure-BCL reader for the RevaleCorePulsar Route 7A enclosure store "Revale.DiscoverseBus.Enclosure.v1"
+    /// Pure-BCL reader for the RevaleCorePulsar Route 7A enclosure store.
+    /// Primary key "Rev.EngineCore.Enclosure.v1" (for RevEngineCore #527), fallback "Revale.DiscoverseBus.Enclosure.v1" (legacy DiscoverseBus).
     /// (layout: tools/DiscoverseBus/src/GridEnclosureWire.cs). No DiscoverseBus.dll reference.
     /// </summary>
     public static class EnclosureBridge
     {
-        public const string AppDomainKey = "Revale.DiscoverseBus.Enclosure.v1";
+        public const string PrimaryAppDomainKey = "Rev.EngineCore.Enclosure.v1";
+        public const string FallbackAppDomainKey = "Revale.DiscoverseBus.Enclosure.v1";
+        public const string AppDomainKey = FallbackAppDomainKey; // legacy alias
         const string ServiceActiveKey = "ServiceActive";
         const string SnapshotsKey = "Snapshots";
         const string CellSamplerKey = "CellSampler";
@@ -30,7 +33,9 @@ namespace Revale.Acoustics
 
         static ConcurrentDictionary<string, object> GetStore()
         {
-            return AppDomain.CurrentDomain.GetData(AppDomainKey) as ConcurrentDictionary<string, object>;
+            var store = AppDomain.CurrentDomain.GetData(PrimaryAppDomainKey) as ConcurrentDictionary<string, object>;
+            if (store != null) return store;
+            return AppDomain.CurrentDomain.GetData(FallbackAppDomainKey) as ConcurrentDictionary<string, object>;
         }
 
         /// <summary>Refreshes cached AppDomain references at 15 Hz so 60 Hz hot paths do zero AppDomain.GetData lookups.</summary>

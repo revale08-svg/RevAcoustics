@@ -8,7 +8,7 @@ namespace Revale.Acoustics
     /// <summary>RevaleAcoustics key=value configuration. PresetOverride is session-only and never persisted.</summary>
     public sealed class AcousticsConfig
     {
-        public const string PluginVersion = "0.2.1";
+        public const string PluginVersion = "0.2.2";
         public const int CurrentConfigVersion = 2;
 
         public bool Enabled = true;

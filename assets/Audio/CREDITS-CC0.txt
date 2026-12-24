@@ -1,21 +1,35 @@
-RevaleAcoustics — Audio Asset Provenance
-========================================
+Rev Acoustics — Audio Asset Provenance (CC0 1.0 Public Domain)
+==============================================================
 
 All 4 runtime audio files in this directory were mastered with ffmpeg to
 44100 Hz, 16-bit signed PCM, mono (strictly enforcing SE 1.211 PUL-105
-voice-pool safety; never 48 kHz 16-bit).
+voice-pool safety; never 48 kHz 16-bit), stripped of container metadata,
+and derived exclusively from verified CC0 1.0 Public Domain archival
+recordings in the USC Sound Effect Archive (Craig Smith digitization).
 
-1. HullGroan_Light.wav (4.15 s, 44100 Hz 16-bit mono PCM)
-   - Source: User-supplied hull groan recording #1 (first creak/snap event, 0.00s - 4.15s)
+1. HullGroan_Light.wav (2.37 s, 44100 Hz 16-bit mono PCM)
+   - Source:  USC Sound Effect Archive — "SSE Library: METAL"
+   - Item:    https://archive.org/details/SSE_Library_METAL
+   - File:    MOVEMENT/METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal_CS_USC.wav
+   - Segment: 04.20s - 07.40s (pitched 1.35x, 220-6200 Hz with -5 dB low-shelf @ 360 Hz subtle frame creak)
+   - License: CC0 1.0 Universal (Public Domain): https://creativecommons.org/publicdomain/zero/1.0/
 
-2. HullGroan_Heavy.wav (4.90 s, 44100 Hz 16-bit mono PCM)
-   - Source: User-supplied hull groan recording #1 (second deeper hull bend/snap event, 4.55s - 9.45s)
+2. HullGroan_Heavy.wav (4.93 s, 44100 Hz 16-bit mono PCM)
+   - Source:  USC Sound Effect Archive — "SSE Library: METAL"
+   - Item:    https://archive.org/details/SSE_Library_METAL
+   - File:    MOVEMENT/METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal_CS_USC.wav
+   - Segment: 39.50s - 43.05s (pitched 0.72x, 30-2600 Hz band-shaped heavy steel hull groan)
+   - License: CC0 1.0 Universal (Public Domain): https://creativecommons.org/publicdomain/zero/1.0/
 
-3. HullGroan_Crush.wav (6.70 s, 44100 Hz 16-bit mono PCM)
-   - Source: User-supplied hull groan recording #2 (deep submarine/hull compression groan, 0.10s - 6.80s)
+3. HullGroan_Crush.wav (6.54 s, 44100 Hz 16-bit mono PCM)
+   - Source:  USC Sound Effect Archive — "SSE Library: METAL"
+   - Item:    https://archive.org/details/SSE_Library_METAL
+   - File:    MISC/METLMisc-CAR CRUSHER_Car body crushed by machine; leaks and moans_CS_USC.wav
+   - Segment: 11.50s - 15.95s (pitched 0.68x, 28-2200 Hz band-shaped deep pressure-hull crush moan)
+   - License: CC0 1.0 Universal (Public Domain): https://creativecommons.org/publicdomain/zero/1.0/
 
 4. BoneThump_Impact.wav (1.50 s, 44100 Hz 16-bit mono PCM)
-   - Source: USC / Gold Tape Archival Sound Effects ("GOLD TAPE: 45 Submarine Effects")
-   - Item:   https://archive.org/details/GOLD_TAPE_45_Submarine_Effects
-   - File:   G45-35-Distant Explosions Underwater.wav (70.05s - 71.55s, low-pass structural thud)
+   - Source:  USC Sound Effect Archive — "GOLD TAPE: 45 Submarine Effects"
+   - Item:    https://archive.org/details/GOLD_TAPE_45_Submarine_Effects
+   - File:    G45-35-Distant Explosions Underwater.wav (70.05s - 71.55s, low-pass structural thud)
    - License: CC0 1.0 Universal (Public Domain): https://creativecommons.org/publicdomain/zero/1.0/

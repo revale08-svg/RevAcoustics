@@ -1,7 +1,7 @@
 # Rev Acoustics
 
 **Author:** Revale  
-**Version:** 0.2.1  
+**Version:** 0.2.2  
 **Target:** Space Engineers 1 (1.211+) — Pulsar Client Plugin
 
 > [!WARNING]
@@ -13,7 +13,7 @@
 
 **Rev Acoustics** is a client-side Realistic Sound 2.0 + Tier-1 Shooter DSP overhaul for Space Engineers 1 built directly on the game's native **XAudio2 2.9** engine. Zero unsafe blocks, zero HTTP calls, zero obfuscation. Client-side audio only — never touches simulation physics, saves, or server state.
 
-### Core Feature Set (v0.2.1)
+### Core Feature Set (v0.2.2)
 
 | Feature | Description |
 |---|---|
@@ -43,6 +43,8 @@
 | **Tidewright** *(highly recommended)* | Coordinates underwater audio filtering for smooth dry-room transitions in submerged grids. |
 | **Rev Weather** | Feeds live humidity/precipitation for distance LPF weather scaling and arrival acoustics alongside thunder, rain, wind, and sonic booms. |
 | **HopelessCaverns** | Supplies cave state for underground reverb gating. |
+
+> **Compatibility note:** **Raytraced Audio** mutes native 3D game voices to replace them with its own mixer. Running both plugins together leaves Rev Acoustics' filters, tails, and reverb inaudible on those voices while arrival delay still applies — pick one or the other.
 
 ---
 
@@ -124,10 +126,10 @@ assets/
 | `AmbientMuffleSubmixController` | Stage-0 `SubmixVoice(UseFilter)` for exterior water 2D voices |
 | `DistantTailSubmixController` | Stage-0 `_midBus`/`_farBus` + stage-1 `_tailSubmix` (`FXReverb` + `FXEcho`) |
 
-### Config & Log Paths
+### Config & Log Paths (respects `-appdata` via `MyFileSystem.UserDataPath`)
 
-- **Config:** `%AppData%\SpaceEngineers\RevAcoustics\RevAcoustics.cfg`
-- **Log:** `%AppData%\SpaceEngineers\RevAcoustics\RevAcoustics.log`
+- **Config:** `<UserDataPath>\RevAcoustics\RevAcoustics.cfg`
+- **Log:** `<UserDataPath>\RevAcoustics\RevAcoustics.log`
 
 ### Safety & Privacy Guarantees
 

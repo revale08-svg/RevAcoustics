@@ -1359,7 +1359,7 @@ namespace Revale.Acoustics
                 if (!VoiceOk(sv)) return;
                 Plugin hostPlugin = Host();
                 if (hostPlugin != null && hostPlugin.DistantTail != null)
-                    hostPlugin.DistantTail.MarkVoiceStopped(sv.NativePointer);
+                    hostPlugin.DistantTail.MarkVoiceStopped(sv);
 
                 long svKey = VoiceKey(sv);
                 bool modified;

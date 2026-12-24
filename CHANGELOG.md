@@ -1,10 +1,10 @@
 # Changelog — Rev Acoustics
 
-**Type:** Pulsar client plugin, dedicated-server no-op. **Target:** SE `1.211`, `net48`, `x64`, Harmony `2.4.2`, `TreatWarningsAsErrors=true`. **Current version:** `v0.2.1`. **Config and log:** `%AppData%\SpaceEngineers\RevAcoustics\`. Yields underwater voice LPF to RevaleTidewright and reads RevaleWeather humidity, RevaleCorePulsar enclosure snapshots, and HopelessCaverns cave state.
+**Type:** Pulsar client plugin, dedicated-server no-op. **Target:** SE `1.211`, `net48`, `x64`, Harmony `2.4.2`, `TreatWarningsAsErrors=true`. **Current version:** `v0.2.2`. **Config and log:** `<UserDataPath>\RevAcoustics\` (via `MyFileSystem.UserDataPath`, honoring `-appdata`). Yields underwater voice LPF to Tidewright and reads Rev Weather humidity, Rev EngineCore enclosure snapshots (`Rev.EngineCore.Enclosure.v1`), and HopelessCaverns cave state.
 
 ---
 
-## Complete Feature Inventory (as of v0.2.1)
+## Complete Feature Inventory (as of v0.2.2)
 
 ### Five Realistic Sound 2.0 Pillars + Tier-1 Shooter `XAudio2_9` Suite (`src/Core/`, `src/Audio/`, `src/Bridge/`)
 
@@ -27,6 +27,21 @@
 ---
 
 ## Version History
+
+### [0.2.2] — 2026-12-24
+
+#### Changed
+- **Verified CC0 1.0 hull groan audio:** Replaced `HullGroan_Light.wav`, `HullGroan_Heavy.wav`, and `HullGroan_Crush.wav` with mastered 44.1 kHz 16-bit mono PCM cues from the Internet Archive's verified CC0 1.0 USC Sound Effect Archive (`SSE_Library_METAL`), with full URLs, filenames, timestamps, and license terms in `assets/Audio/CREDITS-CC0.txt`.
+- **Expanded delayed emitter pool (`8 → 24`) with priority eviction** (`src/Plugin.cs`): Tracks sound priority (`Explosion > Collision > WeaponShot`) and start timestamps so bursts of distant gunfire evict older shots instead of cutting off active explosions.
+- **Manifest & docs:** Removed redundant `Lib.Harmony` NuGet reference (Harmony 3 forward-compatible), cleaned `<Runtimes>CLR</Runtimes>` and `<Platforms>Windows;Proton</Platforms>`, removed duplicate root `RevAcoustics.xml`, and documented Raytraced Audio coexistence.
+
+#### Fixed
+- **Respect `-appdata` (`MyFileSystem.UserDataPath`):** `Plugin.Init` now stores `RevAcoustics.cfg` and `RevAcoustics.log` under `Path.Combine(MyFileSystem.UserDataPath, "RevAcoustics")` instead of hardcoded `%AppData%`.
+- **EngineCore enclosure pairing (`src/Bridge/DiscoverseContracts.cs`):** Reads `"Rev.EngineCore.Enclosure.v1"` first with `"Revale.DiscoverseBus.Enclosure.v1"` fallback so pairing with `Rev EngineCore` connects automatically.
+- **`/ra off` XAudio2 outdoor submix leak (`src/Audio/DistantTailSubmixController.cs`):** `DrainStoppedVoicesLocked` reroutes stopped voices back to `m_gameAudioVoice` before untracking, and `/ra off` mutes/bypasses submixes without destroying them mid-session; submixes are destroyed cleanly only on `Dispose()`.
+- **Chat command hot-path (`src/Plugin.cs`):** Checks exact `/ra` / `/revaleacoustics` prefix before invoking `BuildStatus()`, avoiding per-message string formatting and WAV file checks.
+
+---
 
 ### [0.2.1] — 2026-12-20
 
