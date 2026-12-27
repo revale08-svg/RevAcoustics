@@ -20,9 +20,9 @@ namespace Revale.Acoustics
     ///     which hosts FXReverb (slot 0, 57-byte Pack=1 ABI) + FXEcho (slot 1, 12-byte ABI, canyon slapback).
     ///   - Stopped voices queued from native BufferEnd thread are rerouted to default m_gameAudioVoice in
     ///     `DrainStoppedVoicesLocked` (main thread) BEFORE removal from tracking (never leave idle pooled voices targeting _midBus or _farBus).
-    ///   - On `/ra off` the outdoor submixes are muted/bypassed while keeping them safely attached rather than calling `DestroyVoice` mid-session while voices might target them; destroy submixes cleanly only in final `Dispose()` after rerouting all tracked voices.
-    ///   - Zero locks shared with native BufferEnd (OnStopPlayingPrefix). All tracked live voices are rerouted
-    ///     back to m_gameAudioVoice BEFORE DestroyVoice() on session unload, device reset, or Dispose().
+    ///   - On `/ra off` with a live engine, the outdoor submixes are muted/bypassed while remaining attached.
+    ///   - Zero locks shared with native BufferEnd (OnStopPlayingPrefix). Dead/replaced engines and Dispose()
+    ///     clear attachment state; native rerouting and DestroyVoice() require a live bound engine.
     /// </summary>
     public sealed class DistantTailSubmixController : IDisposable
     {
@@ -566,6 +566,12 @@ namespace Revale.Acoustics
 
         void DrainStoppedVoicesLocked()
         {
+            if (!BoundEngineAliveLocked())
+            {
+                DetachCleanLocked(restoreVoices: false);
+                return;
+            }
+
             int count;
             lock (_stopRingLock)
             {
@@ -583,10 +589,12 @@ namespace Revale.Acoustics
                 SourceVoice v = _stopDrainScratch[i];
                 _stopDrainScratch[i] = null;
                 if (v == null || !VoiceAlive(v)) continue;
-                RerouteVoiceToGameLocked(v); // reroute any stopped voice back to default/original output send list BEFORE removing it from tracking (never leave idle pooled voices targeting _midBus or _farBus)
                 int slot = _tracked.FindSlot(v.NativePointer);
                 if (slot >= 0)
+                {
+                    RerouteVoiceToGameLocked(v);
                     RemoveTrackedSlotLocked(slot);
+                }
             }
         }
 
@@ -649,14 +657,19 @@ namespace Revale.Acoustics
                 RerouteAllTrackedToGameLocked();
             else
             {
-                lock (_stopRingLock) { _stopRingCount = 0; }
+                lock (_stopRingLock)
+                {
+                    Array.Clear(_stopRing, 0, _stopRing.Length);
+                    _stopRingCount = 0;
+                }
+                Array.Clear(_stopDrainScratch, 0, _stopDrainScratch.Length);
                 _tracked.Clear();
                 Array.Clear(_slotTiers, 0, _slotTiers.Length);
                 _midRoutedCount = 0;
                 _farRoutedCount = 0;
             }
 
-            if (_disposed)
+            if (!(restoreVoices && engineAlive && !_disposed))
             {
                 SubmixVoice mid = _midBus;
                 SubmixVoice far = _farBus;
@@ -701,7 +714,7 @@ namespace Revale.Acoustics
                 if (revFx != null) { try { revFx.Dispose(); } catch { } }
                 if (echoFx != null) { try { echoFx.Dispose(); } catch { } }
             }
-            else if (restoreVoices && _tailSubmix != null && VoiceAlive(_tailSubmix))
+            else if (_tailSubmix != null && VoiceAlive(_tailSubmix))
             {
                 // mute/bypass the outdoor submixes while keeping them safely attached rather than calling DestroyVoice mid-session
                 try

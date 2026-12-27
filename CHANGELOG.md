@@ -28,6 +28,14 @@
 
 ## Version History
 
+### [Unreleased] - 2026-12-27
+
+#### Fixed
+- Prevented stale outdoor-tail voice routing after world/audio-engine reload; dead or replaced engines now clear attachment state, while `/ra off` retains muted submixes only with a live engine.
+- Limited stopped-voice rerouting to tracked outdoor-tail voices, leaving HUD, music, and untracked pooled voices untouched.
+- Prevented lower-priority arrivals from interrupting higher-priority sounds when all 24 emitters are busy.
+- Corrected PluginHub help/status commands, removed the nonexistent `/ra reload`, normalized manifest dashes to ASCII, and packaged the manifest from `PluginHub\RevAcoustics.xml`.
+
 ### [0.2.2] — 2026-12-24
 
 #### Changed

@@ -533,6 +533,7 @@ namespace Revale.Acoustics
                 }
                 if (_emitterPool[chosen] != null && _emitterPool[chosen].IsPlaying)
                 {
+                    if (worstPriority > newPriority) return;
                     _emitterPool[chosen].StopSound(forced: true, cleanUp: true, cleanupSound: false);
                 }
                 _emitterPriorities[chosen] = newPriority;
