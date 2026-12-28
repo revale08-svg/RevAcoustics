@@ -1,6 +1,6 @@
 # Changelog — Rev Acoustics
 
-**Type:** Pulsar client plugin, dedicated-server no-op. **Target:** SE `1.211`, `net48`, `x64`, Harmony `2.4.2`, `TreatWarningsAsErrors=true`. **Current version:** `v0.2.2`. **Config and log:** `<UserDataPath>\RevAcoustics\` (via `MyFileSystem.UserDataPath`, honoring `-appdata`). Yields underwater voice LPF to Tidewright and reads Rev Weather humidity, Rev EngineCore enclosure snapshots (`Rev.EngineCore.Enclosure.v1`), and HopelessCaverns cave state.
+**Type:** Pulsar client plugin, dedicated-server no-op. **Target:** SE `1.211`, `net48`, `x64`, Harmony `2.4.2` / `3.0` (`CLR;CoreCLR`), `TreatWarningsAsErrors=true`. **Current version:** `v0.2.2`. **Config and log:** `<UserDataPath>\RevAcoustics\` (via `MyFileSystem.UserDataPath`, honoring `-appdata`). Yields underwater voice LPF to Tidewright and reads Rev Weather humidity, Rev EngineCore enclosure snapshots (`Rev.EngineCore.Enclosure.v1`), and HopelessCaverns cave state.
 
 ---
 
@@ -27,6 +27,11 @@
 ---
 
 ## Version History
+
+### [Unreleased] - 2026-12-28
+
+#### Changed
+- **Pulsar v2.5.0 Interim (`.NET 10` / `CoreCLR`) support (`PluginHub/RevAcoustics.xml`):** Updated `<Runtimes>` from `CLR` to `CLR;CoreCLR` so PluginHub lists Rev Acoustics on both Pulsar Legacy (`.NET Framework 4.8`) and Pulsar Interim (`.NET 10`). Verified live on both runtimes with Harmony `3.0.0-rc.11` and all 3 `XAudio2_9` submixes (`0` errors).
 
 ### [Unreleased] - 2026-12-27
 

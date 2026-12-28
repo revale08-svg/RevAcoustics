@@ -27,6 +27,6 @@ Local files under &lt;UserDataPath&gt;\RevAcoustics\ (respecting -appdata): RevA
 Compatibility note: Choose either Rev Acoustics or Raytraced Audio (Raytraced Audio mutes the native 3D voices that Rev Acoustics processes).
 
 Chat commands: /ra (help), /ra status (status), /ra on|off.</Description>
-  <Runtimes>CLR</Runtimes>
+  <Runtimes>CLR;CoreCLR</Runtimes>
   <Platforms>Windows;Proton</Platforms>
 </PluginData>
